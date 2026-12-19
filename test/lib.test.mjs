@@ -1,0 +1,12 @@
+import{test}from'node:test';import assert from'node:assert';
+import{buildConfidentialQuote,buildPayrollBatch,toBaseUnits,receiptCommitment,privacyLeaks}from'../lib.mjs';
+const refund='0xafe05b09c10a46af4bc0832ae79377bd7e5c2ebf';
+test('base units exact',()=>{assert.equal(toBaseUnits('10.5',18),'10500000000000000000');assert.throws(()=>toBaseUnits('0',18))});
+test('confidential quote payload',()=>{const q=buildConfidentialQuote({token:'USDT',amount:'10',refundTo:refund,recipient:'alice.near',deadline:'2027-01-01T00:00:00Z'});
+ assert.equal(q.recipientType,'CONFIDENTIAL_INTENTS');assert.equal(q.depositType,'ORIGIN_CHAIN');assert.equal(q.dry,true);assert.match(q.originAsset,/bnb-0x55d398/);assert.equal(q.amount,'10000000000000000000')});
+test('rejects bad addresses',()=>{assert.throws(()=>buildConfidentialQuote({amount:'1',refundTo:'x',recipient:'alice.near'}));assert.throws(()=>buildConfidentialQuote({amount:'1',refundTo:refund,recipient:'BAD ACCOUNT!'}))});
+test('payroll batch',()=>{const b=buildPayrollBatch([{label:'A',recipient:'a.near',amount:'5'},{label:'B',recipient:'b.near',amount:'7'}],{token:'USDC',refundTo:refund});
+ assert.equal(b.length,2);assert.equal(b[1].quote.recipient,'b.near')});
+test('receipt commitment deterministic',async()=>{const q=buildConfidentialQuote({amount:'1',refundTo:refund,recipient:'alice.near',deadline:'2027-01-01T00:00:00Z'});
+ assert.equal(await receiptCommitment(q,'s'),await receiptCommitment(q,'s'));assert.notEqual(await receiptCommitment(q,'s'),await receiptCommitment(q,'t'))});
+test('privacy model honest about public leg',()=>{assert.match(privacyLeaks('confidential').publicLeg,/public/)});

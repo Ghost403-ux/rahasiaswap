@@ -1,1 +1,61 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>rahasiaswap</title></head><body><p>Coming soon.</p></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RahasiaSwap — Confidential Intents from BNB Chain</title>
+<style>body{font-family:system-ui;background:#0b0f14;color:#e8f0e8;margin:0}main{max-width:920px;margin:auto;padding:24px}h1{font-size:42px;margin:8px 0}.card{background:#131a22;border:1px solid #263241;border-radius:16px;padding:18px;margin:16px 0}input,select,textarea{width:100%;padding:12px;margin:6px 0 12px;border-radius:10px;border:1px solid #334;background:#0b0f14;color:#fff;box-sizing:border-box}button{background:#f0b90b;color:#111;border:0;padding:13px 18px;border-radius:12px;font-weight:800;cursor:pointer}pre{white-space:pre-wrap;word-break:break-all;background:#070a0e;padding:14px;border-radius:12px}.warn{color:#ffd166}.ok{color:#7CFC9A}table{width:100%}td,th{padding:8px;border-bottom:1px solid #263241;text-align:left}</style></head>
+<body><main>
+<p>BNB Chain Privacy Hackathon · NEAR Intents track</p><h1>🤫 RahasiaSwap</h1>
+<p>Shield BSC funds into <b>NEAR Confidential Intents</b> — payroll, creator payouts &amp; agent payments without broadcasting who got paid how much. Built on the real 1Click API (<code>recipientType: CONFIDENTIAL_INTENTS</code>).</p>
+
+<div class="card"><h2>0 · Sign in (no funds move)</h2>
+<p>Your EVM wallet signs an <b>empty intent</b> to get a NEAR User-Session for confidential quotes. No transaction, token kept in memory only.</p>
+<button id="signin">Sign in with EVM wallet</button> <button id="balances">Confidential balances</button>
+<label>Partner JWT (optional, demo-only, session-only — production injects server-side)</label>
+<input id="partnerJwt" type="password" placeholder="paste partner JWT if you have one" autocomplete="off">
+<p id="authStatus">Not signed in.</p><pre id="balOut"></pre></div>
+
+<div class="card"><h2>1 · Build a confidential intent</h2>
+<label>Token on BSC</label><select id="token"><option>USDT</option><option>USDC</option><option>BNB</option></select>
+<label>Amount</label><input id="amount" value="10" inputmode="decimal">
+<label>Recipient NEAR account (confidential balance)</label><input id="recipient" placeholder="alice.near">
+<label>Refund BSC address</label><input id="refund" placeholder="0x…">
+<button id="build">Build quote payload</button> <button id="quote">Request dry quote (auth required)</button>
+<p id="status"></p><pre id="out">Payload will appear here.</pre>
+<p class="warn">Honest gate: 1Click confidential quotes require user authentication (verified live: HTTP 401 “User authentication is required for confidential intent quotes”). RahasiaSwap builds the exact payload; signing/auth happens with your NEAR account — no funds move in this demo.</p></div>
+
+<div class="card"><h2>2 · Private payroll batch</h2>
+<p>One row per recipient: <code>label, near-account, amount</code></p>
+<textarea id="rows" rows="4">Editor,editor.near,25
+Clipper,clipper.near,15
+Designer,designer.near,20</textarea>
+<button id="payroll">Build payroll intents</button><pre id="payOut"></pre></div>
+
+<div class="card"><h2>3 · What stays private?</h2><table>
+<tr><th></th><th>Public swap</th><th>Confidential Intent</th></tr>
+<tr><td>Amount / pair</td><td>Public on-chain</td><td>Shielded on FAR private shard</td></tr>
+<tr><td>Recipient balance</td><td>Public</td><td>Shielded <code>imt:</code> balance</td></tr>
+<tr><td>BSC deposit leg</td><td>Public</td><td>Still public — deposit address only, not the final recipient split</td></tr>
+<tr><td>MEV / copy-trading</td><td>Exposed</td><td>Order details off public chain</td></tr></table>
+<p>Selective disclosure: share the SHA-256 receipt commitment below with an auditor; reveal payload+salt only when you choose.</p>
+<button id="receipt">Create receipt commitment</button><pre id="recOut"></pre></div>
+
+<div class="card"><h2>Live 1Click BSC catalog</h2><button id="catalog">Load live BSC tokens</button><pre id="catOut">Not loaded.</pre></div>
+</main>
+<script type="module">
+import{buildConfidentialQuote,buildPayrollBatch,payrollTotal,receiptCommitment}from'./lib.mjs';
+import{signInWithEvmWallet,requestConfidentialQuote,getConfidentialBalances}from'./auth.mjs';
+const $=id=>document.getElementById(id);let last=null,userSession=null;
+$('signin').onclick=async()=>{try{$('authStatus').textContent='Signing empty intent…';const s=await signInWithEvmWallet();userSession=s.accessToken;$('authStatus').innerHTML='<span class=ok>✓ Signed in '+s.address+'</span>'}catch(e){$('authStatus').textContent='⚠ '+e.message}};
+$('balances').onclick=async()=>{if(!userSession){$('balOut').textContent='Sign in first.';return}try{const r=await getConfidentialBalances(userSession);$('balOut').textContent='HTTP '+r.status+'\n'+JSON.stringify(r.body,null,2).slice(0,1200)}catch(e){$('balOut').textContent='⚠ '+e.message}};
+function form(){return{token:$('token').value,amount:$('amount').value,recipient:$('recipient').value.trim(),refundTo:$('refund').value.trim()}}
+$('build').onclick=()=>{try{last=buildConfidentialQuote(form());$('out').textContent=JSON.stringify(last,null,2);$('status').innerHTML='<span class=ok>✓ Valid confidential-intent payload</span>'}catch(e){$('status').textContent='⚠ '+e.message}};
+$('quote').onclick=async()=>{try{last=buildConfidentialQuote(form());$('status').textContent='Requesting dry quote…';
+ const r=await requestConfidentialQuote(last,{userSession,partnerJwt:$('partnerJwt').value.trim()||undefined});
+ $('out').textContent='HTTP '+r.status+'\n'+JSON.stringify(r.body,null,2).slice(0,1200);
+ $('status').textContent=r.status===401?(userSession?'Still 401 — Partner JWT with confidential access may also be required.':'Auth gate — sign in (card 0) first.'):'Quote response received.'}catch(e){$('status').textContent='⚠ '+e.message}};
+$('payroll').onclick=()=>{try{const rows=$('rows').value.trim().split('\n').map(l=>{const[label,recipient,amount]=l.split(',').map(s=>s.trim());return{label,recipient,amount}});
+ const batch=buildPayrollBatch(rows,{token:$('token').value,refundTo:$('refund').value.trim()});
+ $('payOut').textContent=`${batch.length} confidential intents · total ${payrollTotal(rows)} ${$('token').value}\n\n`+JSON.stringify(batch,null,2)}catch(e){$('payOut').textContent='⚠ '+e.message}};
+$('receipt').onclick=async()=>{if(!last){$('recOut').textContent='Build a payload first.';return}
+ const salt=crypto.randomUUID();$('recOut').textContent='commitment: '+await receiptCommitment(last,salt)+'\nsalt (keep private, reveal to auditor with payload): '+salt};
+$('catalog').onclick=async()=>{try{const t=await(await fetch('https://1click.chaindefuser.com/v0/tokens')).json();
+ $('catOut').textContent=t.filter(x=>x.blockchain==='bsc'&&!x.symbol.includes('DEPRECATED')).map(x=>`${x.symbol} · ${x.assetId} · $${x.price}`).join('\n')}catch(e){$('catOut').textContent='⚠ '+e.message}};
+</script></body></html>
