@@ -3,9 +3,9 @@
 - **Track:** NEAR Intents — Confidential Intents ($10,000)
 - **Name:** RahasiaSwap
 - **Tagline:** Private payroll & creator payouts from BNB Chain via NEAR Confidential Intents.
-- **Codebase:** [repo URL after push]
-- **App website:** [GitHub Pages URL after deploy]
-- **X post:** [draft below]
+- **Codebase:** https://github.com/Ghost403-ux/rahasiaswap
+- **App website:** https://ghost403-ux.github.io/rahasiaswap/
+- **X post:** [draft below — not posted yet]
 - **Video pitch:** [record 90s: build intent → payroll batch → privacy table → auth gate]
 
 ## Description
@@ -22,4 +22,6 @@ surfaces as the NEAR sign-in step; no funds move in the demo.
 ## X post draft
 🤫 RahasiaSwap: private payroll from BNB Chain via @NEARProtocol Confidential Intents.
 Shield BSC USDT → recipients get confidential balances. No public salary graph.
-Built for the BNB Chain Privacy Hackathon. [app link] [repo link]
+Built for the BNB Chain Privacy Hackathon.
+App: https://ghost403-ux.github.io/rahasiaswap/
+Repo: https://github.com/Ghost403-ux/rahasiaswap

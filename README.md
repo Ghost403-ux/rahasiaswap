@@ -46,6 +46,10 @@ Static site — deployable as-is to GitHub Pages.
 1. **User-Session**: EVM wallet signs an empty intent (`intents: []`, no funds
    move) → `POST /v0/auth/authenticate` → Bearer token for confidential
    quote/balances. Implemented in `auth.mjs`, wired in card 0 of the app.
+   The versioned nonce embeds the contract salt, which rotates: `auth.mjs`
+   fetches `current_salt` live from `intents.near` (NEAR RPC view call)
+   before signing. Verified 2026-12-19: live salt `252812b3`, not the
+   documented `e110f317` — hardcoding it would fail authentication.
 2. **Partner JWT** from partners.near-intents.org (`X-API-Key`): integration
    auth; confidential access may need enabling by the NEAR team. Demo accepts
    a session-only paste; production must inject server-side, never ship in client.

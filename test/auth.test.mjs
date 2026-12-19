@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert';
-import { buildVersionedNonce, buildEmptyIntentPayload, normalizeErc191Signature, base58Encode, quoteHeaders } from '../auth.mjs';
+import { buildVersionedNonce, buildEmptyIntentPayload, normalizeErc191Signature, base58Encode, quoteHeaders, parseSaltHex, fetchCurrentSalt, signInWithEvmWallet } from '../auth.mjs';
 
 test('versioned nonce layout', () => {
   const now = new Date('2026-12-19T12:00:00Z');
@@ -27,4 +27,41 @@ test('quote headers', () => {
   assert.deepEqual(quoteHeaders({}), { 'Content-Type': 'application/json' });
   const h = quoteHeaders({ userSession: 'u', partnerJwt: 'p' });
   assert.equal(h.Authorization, 'Bearer u'); assert.equal(h['X-API-Key'], 'p');
+});
+
+test('dynamic current_salt parsing + nonce embedding', () => {
+  assert.deepEqual([...parseSaltHex('252812b3')], [0x25, 0x28, 0x12, 0xb3]);
+  assert.deepEqual([...parseSaltHex('"0x252812B3"')], [0x25, 0x28, 0x12, 0xb3]);
+  assert.throws(() => parseSaltHex('xyz'));
+  const n = buildVersionedNonce({ salt: '252812b3', random: new Uint8Array(7) });
+  assert.deepEqual([...n.slice(5, 9)], [0x25, 0x28, 0x12, 0xb3]);
+  const p = JSON.parse(buildEmptyIntentPayload({ signerId: '0x' + '1'.repeat(40), salt: '252812b3' }));
+  assert.deepEqual([...Buffer.from(p.nonce, 'base64').slice(5, 9)], [0x25, 0x28, 0x12, 0xb3]);
+});
+test('fetchCurrentSalt decodes NEAR RPC view result', async () => {
+  const rpcBytes = [...Buffer.from('"252812b3"')];
+  let seen;
+  const fetchFn = async (url, opts) => { seen = { url, body: JSON.parse(opts.body) };
+    return { ok: true, status: 200, json: async () => ({ result: { result: rpcBytes } }) }; };
+  const { saltHex, salt } = await fetchCurrentSalt(fetchFn);
+  assert.equal(saltHex, '252812b3'); assert.deepEqual([...salt], [0x25, 0x28, 0x12, 0xb3]);
+  assert.equal(seen.body.params.account_id, 'intents.near');
+  assert.equal(seen.body.params.method_name, 'current_salt');
+});
+test('signIn fetches salt before signing and embeds it', async () => {
+  const order = []; let signedPayload;
+  const ethereum = { request: async ({ method, params }) => {
+    if (method === 'eth_requestAccounts') return ['0xABCDEF0000000000000000000000000000000001'];
+    order.push('sign'); signedPayload = params[0];
+    return '0x' + '11'.repeat(64) + '1b'; } };
+  const fetchFn = async (url) => {
+    if (url.includes('rpc.mainnet.near.org')) { order.push('salt');
+      return { ok: true, status: 200, json: async () => ({ result: { result: [...Buffer.from('"252812b3"')] } }) }; }
+    order.push('auth');
+    return { ok: true, status: 200, json: async () => ({ accessToken: 'tok', expiresIn: 3600 }) }; };
+  const s = await signInWithEvmWallet(ethereum, fetchFn);
+  assert.deepEqual(order, ['salt', 'sign', 'auth']);
+  assert.equal(s.saltHex, '252812b3'); assert.equal(s.accessToken, 'tok');
+  const nonce = Buffer.from(JSON.parse(signedPayload).nonce, 'base64');
+  assert.deepEqual([...nonce.slice(5, 9)], [0x25, 0x28, 0x12, 0xb3]);
 });

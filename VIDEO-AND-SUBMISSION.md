@@ -24,7 +24,8 @@ Record only after Pages live + wallet sign-in verified; do not fake quote succes
 Shield BSC USDT/USDC/BNB → recipients get confidential balances. No public salary graph.
 Selective-disclosure receipts for auditors.
 Built for BNB Chain Privacy Hackathon · NEAR Intents track
-App: [Pages URL] Repo: [repo URL]
+App: https://ghost403-ux.github.io/rahasiaswap/
+Repo: https://github.com/Ghost403-ux/rahasiaswap
 
 ## HackQuest fields
 Track: NEAR Intents — Confidential Intents ($10,000)

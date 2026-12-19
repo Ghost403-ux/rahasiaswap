@@ -43,7 +43,7 @@ Designer,designer.near,20</textarea>
 import{buildConfidentialQuote,buildPayrollBatch,payrollTotal,receiptCommitment}from'./lib.mjs';
 import{signInWithEvmWallet,requestConfidentialQuote,getConfidentialBalances}from'./auth.mjs';
 const $=id=>document.getElementById(id);let last=null,userSession=null;
-$('signin').onclick=async()=>{try{$('authStatus').textContent='Signing empty intent…';const s=await signInWithEvmWallet();userSession=s.accessToken;$('authStatus').innerHTML='<span class=ok>✓ Signed in '+s.address+'</span>'}catch(e){$('authStatus').textContent='⚠ '+e.message}};
+$('signin').onclick=async()=>{try{$('authStatus').textContent='Signing empty intent…';const s=await signInWithEvmWallet();userSession=s.accessToken;$('authStatus').innerHTML='<span class=ok>✓ Signed in '+s.address+' (salt '+s.saltHex+')</span>'}catch(e){$('authStatus').textContent='⚠ '+e.message}};
 $('balances').onclick=async()=>{if(!userSession){$('balOut').textContent='Sign in first.';return}try{const r=await getConfidentialBalances(userSession);$('balOut').textContent='HTTP '+r.status+'\n'+JSON.stringify(r.body,null,2).slice(0,1200)}catch(e){$('balOut').textContent='⚠ '+e.message}};
 function form(){return{token:$('token').value,amount:$('amount').value,recipient:$('recipient').value.trim(),refundTo:$('refund').value.trim()}}
 $('build').onclick=()=>{try{last=buildConfidentialQuote(form());$('out').textContent=JSON.stringify(last,null,2);$('status').innerHTML='<span class=ok>✓ Valid confidential-intent payload</span>'}catch(e){$('status').textContent='⚠ '+e.message}};
