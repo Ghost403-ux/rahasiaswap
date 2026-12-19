@@ -1,4 +1,4 @@
-# RahasiaSwap — Confidential Intents from BNB Chain
+# 404Swap — Confidential Intents from BNB Chain
 
 **BNB Chain Privacy Hackathon · NEAR Intents track ($10,000) · deadline 15 Jan 2027 23:59 UTC (16 Jan 06:59 WIB)**
 
@@ -10,7 +10,7 @@ public chain — while settlement remains verifiable.
 - NEAR Intents is a $10,000 track (vs $2,500 for Hinkal/Privacy Pools) and the
   confidential rail is production infrastructure (FAR private shard, `imt:` balances).
 - Creators and small teams on BSC leak their entire payroll graph with public transfers.
-  RahasiaSwap turns one BSC deposit into confidential recipient balances.
+  404Swap turns one BSC deposit into confidential recipient balances.
 
 ## How it works (real integration, no mock)
 1. Live BSC token catalog from `GET https://1click.chaindefuser.com/v0/tokens`
@@ -26,7 +26,7 @@ public chain — while settlement remains verifiable.
 - `POST /v0/quote` with `recipientType: CONFIDENTIAL_INTENTS` returns
   `401 "User authentication is required for confidential intent quotes"` (2026-12-19).
   So the final quote/sign step needs the user's authenticated NEAR session / partner JWT.
-  RahasiaSwap builds and validates the exact payload and surfaces that gate in-app;
+  404Swap builds and validates the exact payload and surfaces that gate in-app;
   no funds move in the demo. Next step with auth: dry quote → deposit address → BSC
   transfer → poll `/v0/status` → confidential balance via 1Click account API.
 

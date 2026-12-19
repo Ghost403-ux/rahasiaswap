@@ -8,7 +8,7 @@ production injects it server-side.
 
 ## Paste-ready application text
 
-Project: RahasiaSwap — private payroll / creator payouts from BNB Chain into
+Project: 404Swap — private payroll / creator payouts from BNB Chain into
 NEAR Confidential Intents, built for the BNB Chain Privacy Hackathon
 (NEAR Intents track, deadline 16 Jan 2027).
 

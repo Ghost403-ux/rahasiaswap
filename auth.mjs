@@ -1,4 +1,4 @@
-// RahasiaSwap NEAR auth integration (prep module, merge into lib.mjs after approval)
+// 404Swap NEAR auth integration (prep module, merge into lib.mjs after approval)
 // Official routes (docs.near-intents.org, verified 2026-12-19):
 // 1) Partner JWT from partners.near-intents.org -> X-API-Key (integration auth, secret: server-side only in production)
 // 2) User-Session: wallet signs EMPTY intent -> POST /v0/auth/authenticate -> accessToken
@@ -21,7 +21,7 @@ export function parseSaltHex(hex) {
 export async function fetchCurrentSalt(fetchFn = fetch, rpcUrl = NEAR_RPC) {
   const r = await fetchFn(rpcUrl, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 'rahasiaswap', method: 'query',
+    body: JSON.stringify({ jsonrpc: '2.0', id: '404swap', method: 'query',
       params: { request_type: 'call_function', finality: 'final', account_id: 'intents.near',
         method_name: 'current_salt', args_base64: 'e30=' } }),
   });
